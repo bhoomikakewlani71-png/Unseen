@@ -1,0 +1,276 @@
+import React, { useEffect, useState } from 'react';
+import { LogOut } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { DashboardSection } from './DashboardSection';
+import { ExploreSafetySection } from './ExploreSafetySection';
+import { FeedbackSection } from './FeedbackSection';
+import { JourneyPlannerSection } from './JourneyPlannerSection';
+
+export type UnseenPage =
+  | 'home'
+  | 'explore'
+  | 'planner'
+  | 'dashboard'
+  | 'feedback'
+  | 'about';
+
+const VALID_PAGES: readonly UnseenPage[] = [
+  'home',
+  'explore',
+  'planner',
+  'dashboard',
+  'feedback',
+  'about',
+];
+
+export function resolvePageFromHash(hash: string): UnseenPage {
+  const clean = hash.replace(/^#/, '').trim().toLowerCase();
+  return (VALID_PAGES as readonly string[]).includes(clean)
+    ? (clean as UnseenPage)
+    : 'home';
+}
+
+export function UnseenWebsite() {
+  const { user, signOut, banner, clearBanner } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [activePage, setActivePage] = useState<UnseenPage>(() =>
+    typeof window !== 'undefined'
+      ? resolvePageFromHash(window.location.hash)
+      : 'home'
+  );
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setActivePage(resolvePageFromHash(window.location.hash));
+      setMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  function navigateTo(
+    page: UnseenPage,
+    event?: React.MouseEvent<HTMLAnchorElement>
+  ) {
+    if (event) {
+      event.preventDefault();
+    }
+    setActivePage(page);
+    setMenuOpen(false);
+    if (typeof window !== 'undefined') {
+      const targetHash = `#${page}`;
+      if (window.location.hash !== targetHash) {
+        window.history.pushState(null, '', targetHash);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    await signOut();
+    setLoggingOut(false);
+  }
+
+  return (
+    <div className="site-shell">
+      <header className="site-header">
+        <a
+          className="brand"
+          href="#home"
+          aria-label="UNSEEN home"
+          onClick={(e) => navigateTo('home', e)}
+        >
+          UNSEEN<span>.</span>
+        </a>
+        <button
+          className="menu-toggle"
+          id="menuToggle"
+          aria-label="Toggle navigation"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          ☰
+        </button>
+        <nav id="mainNav" className={menuOpen ? 'open' : ''}>
+          <a
+            href="#home"
+            className={activePage === 'home' ? 'active' : ''}
+            aria-current={activePage === 'home' ? 'page' : undefined}
+            onClick={(e) => navigateTo('home', e)}
+          >
+            Home
+          </a>
+          <a
+            href="#explore"
+            className={activePage === 'explore' ? 'active' : ''}
+            aria-current={activePage === 'explore' ? 'page' : undefined}
+            onClick={(e) => navigateTo('explore', e)}
+          >
+            Explore Safety
+          </a>
+          <a
+            href="#planner"
+            className={activePage === 'planner' ? 'active' : ''}
+            aria-current={activePage === 'planner' ? 'page' : undefined}
+            onClick={(e) => navigateTo('planner', e)}
+          >
+            Journey Planner
+          </a>
+          <a
+            href="#dashboard"
+            className={activePage === 'dashboard' ? 'active' : ''}
+            aria-current={activePage === 'dashboard' ? 'page' : undefined}
+            onClick={(e) => navigateTo('dashboard', e)}
+          >
+            Dashboard
+          </a>
+          <a
+            href="#feedback"
+            className={activePage === 'feedback' ? 'active' : ''}
+            aria-current={activePage === 'feedback' ? 'page' : undefined}
+            onClick={(e) => navigateTo('feedback', e)}
+          >
+            Share Feedback
+          </a>
+          <a
+            href="#about"
+            className={activePage === 'about' ? 'active' : ''}
+            aria-current={activePage === 'about' ? 'page' : undefined}
+            onClick={(e) => navigateTo('about', e)}
+          >
+            About Us
+          </a>
+
+          <div className="nav-account">
+            {user?.email && (
+              <span className="nav-user-email" title={user.email}>
+                {user.email}
+              </span>
+            )}
+            <button
+              type="button"
+              className="button button-outline logout-button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+            >
+              <LogOut size={14} aria-hidden="true" />
+              <span>{loggingOut ? 'Signing out...' : 'Log out'}</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      {banner && (
+        <div className={`session-banner session-banner-${banner.type}`} role="status">
+          <span>{banner.text}</span>
+          <button
+            type="button"
+            className="banner-dismiss"
+            onClick={clearBanner}
+            aria-label="Dismiss notification"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      <main className="site-main">
+        {activePage === 'home' && (
+          <section className="hero section" id="home">
+            <div className="hero-copy">
+              <p className="eyebrow">WOMEN&apos;S MOBILITY &amp; SAFETY INTELLIGENCE</p>
+              <h1>
+                Your Journey.
+                <br />
+                Your Experience.
+                <br />
+                <em>Our Insight.</em>
+              </h1>
+              <p className="hero-text">
+                Making women&apos;s mobility experiences visible through data. Explore
+                travel experiences, understand common barriers and help build a clearer
+                picture of everyday mobility.
+              </p>
+              <div className="hero-actions">
+                <a
+                  className="button button-primary"
+                  href="#explore"
+                  onClick={(e) => navigateTo('explore', e)}
+                >
+                  Explore insights
+                </a>
+                <a
+                  className="button button-outline"
+                  href="#feedback"
+                  onClick={(e) => navigateTo('feedback', e)}
+                >
+                  Share your experience
+                </a>
+              </div>
+            </div>
+            <div
+              className="hero-art"
+              aria-label="Decorative abstract journey illustration"
+            >
+              <div className="art-circle"></div>
+              <div className="art-line"></div>
+              <div className="art-card">
+                <span className="art-dot"></span>
+                <strong>Your experience matters.</strong>
+                <small>Every response adds insight.</small>
+              </div>
+              <div className="art-label">MOVE • NOTICE • SHARE</div>
+            </div>
+          </section>
+        )}
+
+        {activePage === 'explore' && (
+          <ExploreSafetySection
+            onShareExperience={() => navigateTo('feedback')}
+            onOpenPlanner={() => navigateTo('planner')}
+          />
+        )}
+
+        {activePage === 'planner' && <JourneyPlannerSection />}
+
+        {activePage === 'dashboard' && <DashboardSection />}
+
+        {activePage === 'feedback' && <FeedbackSection />}
+
+        {activePage === 'about' && (
+          <section className="section about-section" id="about">
+            <div>
+              <p className="eyebrow">ABOUT UNSEEN</p>
+              <h2>Making everyday mobility experiences visible.</h2>
+            </div>
+            <p>
+              UNSEEN is a women&apos;s mobility and safety intelligence project
+              that brings survey responses and data insights together. Its
+              purpose is to help people understand reported experiences and
+              identify areas that may need attention.
+            </p>
+          </section>
+        )}
+      </main>
+
+      <footer className="site-footer">
+        <a
+          className="brand footer-brand"
+          href="#home"
+          onClick={(e) => navigateTo('home', e)}
+        >
+          UNSEEN<span>.</span>
+        </a>
+        <p>Making women&apos;s mobility experiences visible through data.</p>
+        <small>
+          Informational project. Dashboard insights and user-submitted feedback
+          should be interpreted responsibly.
+        </small>
+      </footer>
+    </div>
+  );
+}
